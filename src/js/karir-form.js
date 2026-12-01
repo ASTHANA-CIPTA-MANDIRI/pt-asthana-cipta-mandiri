@@ -1,8 +1,6 @@
 import { API_BASE_URL } from "./config.js";
 import { t, jalur } from "./bahasa.js";
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
-// Nilai pilihan "Lamaran umum" di formulir; dikirim ke lemon TANPA job_id.
-const UMUM = "umum";
 
 // State management
 const state = {
@@ -56,16 +54,14 @@ function checkPreselectedJob() {
   const jobSlug = params.get("job_slug");
   const jobTitle = params.get("job_title");
 
-  // Lamaran umum (talent pool): datang dari tombol "Kirim Lamaran Umum".
-  if (params.get("umum")) {
-    state.preselectedJob = { id: UMUM, slug: null, title: t("Lamaran umum", "General application") };
-    elements.jobInfoBadge.style.display = "flex";
-    elements.jobTitleDisplay.textContent = t("Lamaran umum", "General application");
-    const keterangan = elements.jobInfoBadge.querySelector("small");
-    if (keterangan) keterangan.textContent = t("CV Anda kami simpan untuk posisi yang cocok", "We keep your CV for a matching role");
-    elements.jobSelectWrapper.style.display = "none";
-    return;
-  }
+  /*
+   | "?umum=1" sengaja TIDAK ditangani lagi.
+   |
+   | Lamaran umum sudah dihapus, tapi tautannya masih hidup di email lama dan
+   | penanda halaman. Tanpa cabang khusus, tautan itu jatuh ke alur biasa:
+   | pelamar melihat daftar posisi dan memilih salah satunya — bukan halaman
+   | galat, dan bukan formulir yang mengirim lamaran tanpa posisi.
+   */
 
   if (jobId && jobTitle) {
     state.preselectedJob = {
@@ -97,8 +93,7 @@ async function loadJobs() {
 
     // Populate job select
     elements.jobSelect.innerHTML =
-      `<option value="" selected disabled>${t("Pilih posisi yang tersedia...", "Choose an open position...")}</option>` +
-      `<option value="${UMUM}">${t("Lamaran umum (belum ada posisi yang cocok)", "General application (no matching role yet)")}</option>`;
+      `<option value="" selected disabled>${t("Pilih posisi yang tersedia...", "Choose an open position...")}</option>`;
 
     state.jobs.forEach((job) => {
       const option = document.createElement("option");
@@ -120,10 +115,8 @@ async function loadJobs() {
     }
   } catch (error) {
     console.error("Error loading jobs:", error);
-    // Lamaran umum tetap bisa dikirim walau daftar posisi gagal dimuat.
     elements.jobSelect.innerHTML =
-      `<option value="" selected disabled>${t("Pilih posisi...", "Choose a position...")}</option>` +
-      `<option value="${UMUM}">${t("Lamaran umum", "General application")}</option>`;
+      `<option value="" selected disabled>${t("Pilih posisi...", "Choose a position...")}</option>`;
     showAlert(t("Gagal memuat daftar posisi. Silakan muat ulang halaman.", "Could not load positions. Please refresh the page."), "danger");
   }
 }
@@ -346,8 +339,7 @@ async function handleSubmit(e) {
     if (state.preselectedJob) {
       formData.set("job_id", state.preselectedJob.id);
     }
-    // Lamaran umum dikirim tanpa job_id; isian opsional yang kosong tidak dikirim.
-    if (formData.get("job_id") === UMUM) formData.delete("job_id");
+    // Isian opsional yang kosong tidak ikut dikirim.
     if (!(formData.get("lampiran") instanceof File) || !formData.get("lampiran").size) formData.delete("lampiran");
     ["portofolio_url", "sumber_info", "situs_web"].forEach((k) => !formData.get(k) && formData.delete(k));
 
@@ -399,11 +391,9 @@ function tampilkanSukses(nomor, email) {
   const kartu = elements.form.closest(".kartu-borang");
   // Peringatan dari percobaan sebelumnya tidak relevan lagi.
   elements.alertContainer.innerHTML = "";
-  const posisi = state.preselectedJob?.id && state.preselectedJob.id !== UMUM
-    ? state.preselectedJob.title
-    : elements.jobSelect.selectedOptions[0]?.value && elements.jobSelect.value !== UMUM
-      ? elements.jobSelect.selectedOptions[0].textContent
-      : t("Lamaran umum", "General application");
+  const posisi = state.preselectedJob?.title
+    || elements.jobSelect.selectedOptions[0]?.textContent
+    || "";
   const urlStatus = `${jalur.karirStatus}?nomor=${encodeURIComponent(nomor || "")}`;
   const aman = (x) => String(x ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[m]);
 

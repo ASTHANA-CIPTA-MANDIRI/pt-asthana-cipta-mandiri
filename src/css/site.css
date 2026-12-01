@@ -1108,6 +1108,10 @@ main { padding-top: var(--tinggi-nav); }
 .keadaan-kosong .ikon-petak { width: 80px; height: 80px; font-size: 2.2rem; border-radius: 24px; }
 .keadaan-kosong h3 { font-size: 1.35rem; }
 .keadaan-kosong p { max-width: 460px; margin: 0 auto 24px; }
+/* Jarak 24px di atas dipakai untuk memberi ruang tombol di bawahnya.
+   Pada keadaan yang TIDAK bertombol, jarak itu menyisa jadi ruang
+   kosong di dalam bingkai dan kartunya terbaca berat ke bawah. */
+.keadaan-kosong > :last-child { margin-bottom: 0; }
 
 .isi-lowongan {
   padding: 36px;

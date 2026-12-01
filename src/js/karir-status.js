@@ -101,6 +101,14 @@ function gambarHasil(d) {
     return `<li class="${kelas}"><span class="titik-tahap"><i class="bi ${ik}"></i></span><span>${teks}</span></li>`;
   }).join("");
 
+  /*
+   | Cadangan "Lamaran umum" di bawah SENGAJA dipertahankan.
+   |
+   | Fiturnya sudah dicabut dari situs, tapi lamaran umum yang terlanjur masuk
+   | tetap tersimpan TANPA posisi. Kalau cadangan ini ikut dihapus, pelamar
+   | lama yang mengecek nomornya melihat judul kosong — bukan galat, hanya
+   | baris yang hilang, dan tidak ada yang menandainya.
+   */
   hasil.hidden = false;
   hasil.innerHTML = `
     <div class="kepala-hasil">
